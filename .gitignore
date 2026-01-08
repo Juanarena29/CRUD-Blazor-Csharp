@@ -1,0 +1,46 @@
+# Build outputs
+bin/
+obj/
+
+# VS/VS Code
+.vs/
+*.user
+*.suo
+*.userprefs
+*.psess
+*.vsp
+*.vspscc
+*.vssscc
+*.ncb
+*.sdf
+*.opensdf
+*.cache
+*.pdb
+*.log
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# ASP.NET / Blazor artifacts
+wwwroot/dist/
+wwwroot/node_modules/
+
+# Coverage / test
+coverage/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Optional: uncomment to ignore SQLite DB if you prefer not to commit it
+# *.sqlite

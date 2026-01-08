@@ -1,0 +1,71 @@
+﻿@page "/Registro"
+
+@using CE.UI.Models
+@inject UsuarioAltaUseCase AltaUsuario
+@inject NavigationManager Navigation
+
+<div class="registro-container">
+    <div class="registro-form-box">
+        <h3>Registro de nuevo usuario</h3>
+        <EditForm Model="@modelo" OnValidSubmit="Registrarse" FormName="RegistroForm">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label for="nombre">Nombre:</label>
+                <InputText id="nombre" class="form-control" @bind-Value="modelo.Nombre" />
+                <ValidationMessage For="@(() => modelo.Nombre)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="apellido">Apellido:</label>
+                <InputText id="apellido" class="form-control" @bind-Value="modelo.Apellido" />
+                <ValidationMessage For="@(() => modelo.Apellido)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="email">Email:</label>
+                <InputText id="email" class="form-control" @bind-Value="modelo.Email" />
+                <ValidationMessage For="@(() => modelo.Email)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="contrasenia">Contraseña:</label>
+                <InputText id="contrasenia" type="password" class="form-control" @bind-Value="modelo.Contrasenia" />
+                <ValidationMessage For="@(() => modelo.Contrasenia)" />
+            </div>
+
+            <button type="submit">Registrarse</button>
+        </EditForm>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-success">@mensaje</div>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    private RegistroUsuarioModel modelo { get; set; } = new();
+    private string mensaje = "";
+
+    private void Registrarse()
+    {
+        try
+        {
+            var nuevoUsuario = new Usuario(modelo.Nombre ?? string.Empty, modelo.Apellido ?? string.Empty, modelo.Email ??
+            string.Empty);
+
+
+            AltaUsuario.Ejecutar(nuevoUsuario, modelo.Contrasenia ?? string.Empty);
+
+            mensaje = "Usuario registrado con éxito. Redirigiendo...";
+            Navigation.NavigateTo("/Login");
+        }
+        catch (Exception ex)
+        {
+            mensaje = $"Error al registrar: {ex.Message}";
+        }
+    }
+}

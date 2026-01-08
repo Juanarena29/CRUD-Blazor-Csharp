@@ -1,0 +1,423 @@
+﻿@page "/Personas"
+@using CE.UI.Models;
+@inject ListarResponsablesUseCase ResponsablesUseCase
+@inject ListarPersonaUseCase PersonasUseCase
+@inject PersonaAltaUseCase AltaPersonaUseCase
+@inject PersonaModificacionUseCase ModificacionPersonaUseCase
+@inject PersonaBajaUseCase BajaPersonaUseCase
+@inject SesionUsuario Sesion
+
+<div class="personas-page">
+    <div class="personas-header">
+        <h3 class="personas-title">Personas</h3>
+        @if (tienePermisoAlta && !mostrarForm)
+        {
+            <button type="button" class="personas-btn" @onclick="MostrarAlta">Agregar persona</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(mensajeExito) && !mostrarForm)
+    {
+        <div class="alert-success">@mensajeExito</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(mensajeError) && !mostrarForm && !mostrarFormModificacion)
+    {
+        <div class="alert-danger">@mensajeError</div>
+    }
+
+    @if (mostrarForm && tienePermisoAlta)
+    {
+        <div class="personas-form-bg">
+            <div class="personas-form-box">
+                <h3>Agregar Persona</h3>
+                @if (!string.IsNullOrWhiteSpace(mensajeError))
+                {
+                    <div class="alert-danger">@mensajeError</div>
+                }
+
+                <EditForm Model="@nuevaPersona" OnValidSubmit="CrearPersona">
+                    <DataAnnotationsValidator />
+
+                    <div class="personas-field">
+                        <label>DNI</label>
+                        <InputText @bind-Value="nuevaPersona.DNI" class="personas-input" />
+                    </div>
+                    <div class="personas-field">
+                        <label>Nombre</label>
+                        <InputText @bind-Value="nuevaPersona.Nombre" class="personas-input" />
+                    </div>
+                    <div class="personas-field">
+                        <label>Apellido</label>
+                        <InputText @bind-Value="nuevaPersona.Apellido" class="personas-input" />
+                    </div>
+                    <div class="personas-field">
+                        <label>Email</label>
+                        <InputText @bind-Value="nuevaPersona.Email" class="personas-input" />
+                    </div>
+                    <div class="personas-field">
+                        <label>Teléfono</label>
+                        <InputText @bind-Value="nuevaPersona.Telefono" class="personas-input" />
+                    </div>
+
+                    <button type="submit" class="personas-btn">Guardar</button>
+                    <button type="button" class="personas-btn personas-btn-secondary" @onclick="CancelarForm">
+                        Cancelar
+                    </button>
+                </EditForm>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (mostrarFormModificacion)
+        {
+            <div class="card personas-card mb-3 p-3 border">
+                <h5>Modificar Persona</h5>
+                <EditForm Model="@personaModificacion" OnValidSubmit="ModificarPersona">
+                    <DataAnnotationsValidator />
+                    @if (!string.IsNullOrWhiteSpace(mensajeErrorModificacion))
+                    {
+                        <div class="alert alert-danger">@mensajeErrorModificacion</div>
+                    }
+                    <div class="mb-2">
+                        <label>DNI:</label>
+                        <InputText @bind-Value="personaModificacion.DNI" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label>Nombre:</label>
+                        <InputText @bind-Value="personaModificacion.Nombre" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label>Apellido:</label>
+                        <InputText @bind-Value="personaModificacion.Apellido" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label>Email:</label>
+                        <InputText @bind-Value="personaModificacion.Email" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label>Teléfono:</label>
+                        <InputText @bind-Value="personaModificacion.Telefono" class="form-control" />
+                    </div>
+                    <button type="submit" class="personas-btn personas-btn-compact">Guardar</button>
+                    <button type="button" class="personas-btn personas-btn-danger personas-btn-compact" @onclick="CancelarModificacion">Cancelar</button>
+                </EditForm>
+            </div>
+        }
+
+        @if (personas is null)
+        {
+            <p>Cargando personas</p>
+        }
+        else if (!personas.Any())
+        {
+            <span class="nhpd"> <p>No hay personas definidas.</p> </span>
+        }
+        else
+        {
+            @foreach (var p in personas)
+            {
+                <div class="card personas-card mb-2 p-2 border">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>
+                            <strong>ID:</strong> @p.Id |
+                            <strong>Nombre y apellido:</strong> @p.Nombre @p.Apellido |
+                            <strong>DNI:</strong> @p.DNI |
+                            <strong>Email:</strong> @p.Email |
+                            <strong>Teléfono:</strong> @p.Telefono
+                        </span>
+                        <div class="btn-group">
+                            @if (tienePermisoModificacion)
+                            {
+                                <button type="button" class="personas-btn personas-btn-neutral personas-btn-compact" @onclick="() => IniciarModificacion(p)">
+                                    Modificar
+                                </button>
+                            }
+                            @if (tienePermisoBaja)
+                            {
+                                @if (personaAEliminar == p.Id)
+                                {
+                                    <div class="d-inline">
+                                        <span class="text-danger me-2">¿Confirmar eliminación?</span>
+                                        <button type="button" class="btn btn-danger btn-sm me-1" @onclick="ConfirmarEliminacionPersona">Sí</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="CancelarEliminacionPersona">No</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="personas-btn personas-btn-danger personas-btn-compact" @onclick="() => PrepararEliminacionPersona(p.Id)">
+                                        Eliminar
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+
+        <h3 class="personas-title" style="margin-top: 1.5rem;">Personas responsables de eventos</h3>
+
+        @if (responsables is null)
+        {
+            <p>Cargando responsables…</p>
+        }
+        else if (!responsables.Any())
+        {
+            <p>No hay responsables definidos.</p>
+        }
+        else
+        {
+            @foreach (var r in responsables)
+            {
+                <div class="card personas-card mb-3 p-3 border">
+                    <p><strong>ID:</strong> @r.Id</p>
+                    <p><strong>Nombre:</strong> @r.Nombre @r.Apellido</p>
+                    <p><strong>DNI:</strong> @r.DNI</p>
+                    <p><strong>Email:</strong> @r.Email</p>
+                    <p><strong>Teléfono:</strong> @r.Telefono</p>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    private List<Persona>? personas;
+    private List<Persona>? responsables;
+
+    private bool mostrarForm = false;
+    private bool mostrarFormModificacion = false;
+    private PersonaAltaModel nuevaPersona = new();
+    private PersonaModificacionModel personaModificacion = new();
+    private string mensajeError = "";
+    private string mensajeErrorModificacion = "";
+    private string mensajeExito = "";
+
+    private int personaAEliminar = 0;
+
+    private bool tienePermisoAlta = false;
+    private bool tienePermisoModificacion = false;
+    private bool tienePermisoBaja = false;
+
+    protected override void OnInitialized()
+    {
+        personas = PersonasUseCase.Ejecutar();
+        responsables = ResponsablesUseCase.Ejecutar();
+
+        // Permisos según UsuarioPermisos (tabla intermedia)
+        var usuario = Sesion.Usuario;
+        if (usuario is not null)
+        {
+            tienePermisoAlta = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.PersonaAlta);
+            tienePermisoModificacion = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.PersonaModificacion);
+            tienePermisoBaja = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.PersonaBaja);
+        }
+    }
+
+    private void MostrarAlta()
+    {
+        mostrarForm = true;
+        mostrarFormModificacion = false;
+        mensajeError = "";
+        mensajeErrorModificacion = "";
+        mensajeExito = "";
+        nuevaPersona = new();
+    }
+
+    private void CancelarForm()
+    {
+        mostrarForm = false;
+        mensajeError = "";
+        mensajeExito = "";
+        nuevaPersona = new();
+    }
+
+    private void IniciarModificacion(Persona persona)
+    {
+        mostrarForm = false;
+        personaModificacion = new PersonaModificacionModel(persona);
+        mostrarFormModificacion = true;
+        mensajeErrorModificacion = "";
+        mensajeExito = "";
+    }
+
+    private void CancelarModificacion()
+    {
+        mostrarFormModificacion = false;
+        mensajeErrorModificacion = "";
+        mensajeExito = "";
+        personaModificacion = new();
+    }
+
+    private void CrearPersona()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        try
+        {
+            var usuario = Sesion.Usuario;
+            if (usuario is null)
+            {
+                mensajeError = "Debe iniciar sesión para agregar personas.";
+                return;
+            }
+            if (!tienePermisoAlta)
+            {
+                mensajeError = "No tiene permiso para agregar personas.";
+                return;
+            }
+
+            var persona = new Persona(
+            nuevaPersona.DNI,
+            nuevaPersona.Nombre,
+            nuevaPersona.Apellido,
+            nuevaPersona.Email,
+            nuevaPersona.Telefono
+            );
+
+            AltaPersonaUseCase.Ejecutar(persona, usuario.Id);
+
+            // Refresca la lista de personas
+            personas = PersonasUseCase.Ejecutar();
+            responsables = ResponsablesUseCase.Ejecutar();
+
+            mostrarForm = false;
+            nuevaPersona = new();
+            mensajeExito = "Persona agregada correctamente.";
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (ValidacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (DuplicadoException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error inesperado: " + ex.Message;
+        }
+    }
+
+    private void ModificarPersona()
+    {
+        mensajeErrorModificacion = "";
+        mensajeExito = "";
+        try
+        {
+            var usuario = Sesion.Usuario;
+            if (usuario is null)
+            {
+                mensajeErrorModificacion = "Debe iniciar sesión para modificar personas.";
+                return;
+            }
+
+            var persona = new Persona(
+            personaModificacion.DNI,
+            personaModificacion.Nombre,
+            personaModificacion.Apellido,
+            personaModificacion.Email,
+            personaModificacion.Telefono
+            )
+            {
+                Id = personaModificacion.Id
+            };
+
+            ModificacionPersonaUseCase.Ejecutar(persona, usuario.Id);
+
+            // Refresca la lista de personas
+            personas = PersonasUseCase.Ejecutar();
+            responsables = ResponsablesUseCase.Ejecutar();
+
+            mostrarFormModificacion = false;
+            personaModificacion = new();
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeErrorModificacion = ex.Message;
+        }
+        catch (ValidacionException ex)
+        {
+            mensajeErrorModificacion = ex.Message;
+        }
+        catch (EntidadNotFoundException ex)
+        {
+            mensajeErrorModificacion = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            mensajeErrorModificacion = "Error inesperado: " + ex.Message;
+        }
+    }
+
+    private void EliminarPersona(int idPersona)
+    {
+        try
+        {
+            var usuario = Sesion.Usuario;
+            if (usuario is null)
+            {
+                mensajeError = "Debe iniciar sesión para eliminar personas.";
+                return;
+            }
+
+            mensajeError = "";
+            mensajeExito = "";
+
+            BajaPersonaUseCase.Ejecutar(idPersona, usuario.Id);
+
+            // Refresca la lista de personas
+            personas = PersonasUseCase.Ejecutar();
+            responsables = ResponsablesUseCase.Ejecutar();
+
+            personaAEliminar = 0;
+            mensajeExito = "Persona eliminada correctamente.";
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeError = ex.Message;
+            personaAEliminar = 0;
+        }
+        catch (EntidadNotFoundException ex)
+        {
+            mensajeError = ex.Message;
+            personaAEliminar = 0;
+        }
+        catch (OperacionInvalidaException ex)
+        {
+            mensajeError = ex.Message;
+            personaAEliminar = 0;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error inesperado: " + ex.Message;
+            personaAEliminar = 0;
+        }
+    }
+
+    private void PrepararEliminacionPersona(int idPersona)
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        personaAEliminar = idPersona;
+    }
+
+    private void CancelarEliminacionPersona()
+    {
+        personaAEliminar = 0;
+    }
+
+    private void ConfirmarEliminacionPersona()
+    {
+        if (personaAEliminar == 0)
+            return;
+
+        EliminarPersona(personaAEliminar);
+    }
+}

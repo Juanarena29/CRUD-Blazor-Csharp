@@ -1,0 +1,119 @@
+.misdatos-bg[b-m0rypg3edr] {
+    min-height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.misdatos-form-box[b-m0rypg3edr] {
+    width: 100%;
+    max-width: 500px;
+    background: #383838;
+    padding: 2.5rem 1.8rem 1.5rem 1.8rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.33);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.misdatos-form-box h3[b-m0rypg3edr] {
+    color: #ffffff;
+    text-align: center;
+    font-size: 2.3rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 2rem;
+}
+
+.misdatos-field[b-m0rypg3edr] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    color: #ffffff;
+    margin-bottom: 1.2rem;
+}
+
+.misdatos-field label[b-m0rypg3edr] {
+    color: #b0ffa0;
+    font-size: 1.08rem;
+    margin-bottom: 0.2rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+}
+
+.misdatos-input[b-m0rypg3edr] {
+    width: 100%;
+    border-radius: 16px;
+    /* MÁS redondeado si quieres */
+    border: 2px solid #f3c332;
+    /* Color del borde */
+    background: #191919;
+    /* Cambia aquí el fondo interior del input */
+    color: #ffe066;
+    /* Cambia aquí el color del texto */
+    font-size: 1.07rem;
+    transition: border 0.2s, background 0.2s;
+    margin-bottom: 0.1rem;
+    box-sizing: border-box;
+}
+
+.misdatos-input:focus[b-m0rypg3edr] {
+    border: 2.5px solid #ffc600;
+    outline: none;
+    background: #ffffff;
+    /* Fondo al enfocar */
+    color: #fff;
+    /* Color del texto al enfocar (opcional) */
+}
+
+.misdatos-btn[b-m0rypg3edr] {
+    width: 100%;
+    padding: 1rem 0;
+    border-radius: 12px;
+    border: none;
+    margin-top: 0.8rem;
+    background: #adffba;
+    color: #222;
+    font-weight: bold;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    margin-bottom: 0.7rem;
+    letter-spacing: 1px;
+}
+
+.misdatos-btn:hover[b-m0rypg3edr] {
+    background: #89ff5e;
+    transform: scale(1.02);
+}
+
+.misdatos-btn-secondary[b-m0rypg3edr] {
+    background: #ffd6d6;
+    color: #000000;
+    margin-top: 0;
+}
+
+.misdatos-btn-secondary:hover[b-m0rypg3edr] {
+    background: #ff6a6a;
+    color: #000000;
+}
+
+.alert-danger[b-m0rypg3edr] {
+    color: #ff6666;
+    font-size: 0.98rem;
+    margin-bottom: 0.8rem;
+    text-align: center;
+}
+
+.alert-success[b-m0rypg3edr] {
+    color: #46d369;
+    background: #1b2b1b;
+    padding: 1rem;
+    margin: 1.2rem auto 1.5rem auto;
+    width: 80%;
+    border-radius: 6px;
+    text-align: center;
+}

@@ -1,0 +1,384 @@
+﻿@page "/Gestion"
+@inject NavigationManager Navigation
+@inject SesionUsuario Sesion
+@inject DarPermisoUseCase DarPermiso
+@inject IRepositorioUsuario RepoUsuario
+@inject UsuarioModificacionUseCase ModificaUsuario
+@inject UsuarioBajaUseCase BajaUsuario
+@using CE.UI.Models;
+
+<div class="gestion-page">
+    <h3 class="gestion-title">Gestión de usuarios</h3>
+
+    @if (Sesion.Usuario is null || !Autorizado)
+    {
+        <p class="nhpd">No tenés permiso para acceder a esta sección.</p>
+    }
+    else
+    {
+        <div class="gestion-box">
+            <h4>Otorgar permisos</h4>
+
+            <div>
+                <label class="gestion-label">Seleccionar usuario receptor</label>
+                <select class="gestion-select" @onchange="OnUsuarioSeleccionado">
+                    <option disabled selected value="">-- Seleccione un usuario --</option>
+                    @foreach (var u in usuarios)
+                    {
+                        <option value="@u.Id">@u.Nombre @u.Apellido (@u.Email)</option>
+                    }
+                </select>
+            </div>
+
+            @if (modelo.IdReceptor != 0 && permisosFiltrados.Length > 0)
+            {
+                <div style="margin-top: 1rem;">
+                    <label class="gestion-label">Seleccionar permiso</label>
+                    <select class="gestion-select" @bind="permisoSeleccionado">
+                        <option value="">-- Seleccione un permiso --</option>
+                        @foreach (var permiso in permisosFiltrados)
+                        {
+                            <option value="@((int)permiso)">@permiso</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="gestion-actions">
+                    <button type="button" class="gestion-btn" @onclick="OtorgarPermiso"
+                        disabled="@(string.IsNullOrEmpty(permisoSeleccionado))">
+                        Otorgar Permiso
+                    </button>
+                </div>
+            }
+            else if (modelo.IdReceptor != 0)
+            {
+                <p class="gestion-muted" style="margin-top: 1rem;">El usuario ya posee todos los permisos disponibles.</p>
+            }
+
+            @if (!string.IsNullOrEmpty(mensaje))
+            {
+                <div class="alert alert-info" style="margin-top: 1rem;">@mensaje</div>
+            }
+        </div>
+
+        <div class="gestion-box">
+            <h4>Lista de usuarios</h4>
+
+            @if (usuarios is null || usuarios.Count == 0)
+            {
+                <p class="gestion-muted">No hay usuarios registrados.</p>
+            }
+            else
+            {
+                <table class="gestion-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>Email</th>
+                            <th>Permisos</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in usuarios)
+                        {
+                            <tr>
+                                <td>@u.Id</td>
+                                <td>
+                                    @if (editandoId == u.Id)
+                                    {
+                                        <input class="gestion-input" @bind="usuarioEditado.Nombre" />
+                                    }
+                                    else
+                                    {
+                                        @u.Nombre
+                                    }
+                                </td>
+                                <td>
+                                    @if (editandoId == u.Id)
+                                    {
+                                        <input class="gestion-input" @bind="usuarioEditado.Apellido" />
+                                    }
+                                    else
+                                    {
+                                        @u.Apellido
+                                    }
+                                </td>
+                                <td>
+                                    @if (editandoId == u.Id)
+                                    {
+                                        <input class="gestion-input" @bind="usuarioEditado.Email" />
+                                    }
+                                    else
+                                    {
+                                        @u.Email
+                                    }
+                                </td>
+                                <td>
+                                    @foreach (var p in u.Permisos)
+                                    {
+                                        <span class="badge bg-secondary me-1">@p</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (editandoId == u.Id)
+                                    {
+                                        <button class="gestion-btn gestion-btn-compact"
+                                            @onclick="() => GuardarModificacion(u.Id)">Guardar</button>
+                                        <button class="gestion-btn gestion-btn-secondary gestion-btn-compact"
+                                            @onclick="CancelarEdicion">Cancelar</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="gestion-btn gestion-btn-secondary gestion-btn-compact"
+                                            @onclick="() => IniciarEdicion(u)">Modificar</button>
+                                        @if (Sesion.Usuario.Id != u.Id)
+                                        {
+                                            @if (usuarioAEliminar == u.Id)
+                                            {
+                                                <div class="d-inline">
+                                                    <span class="text-danger me-2">¿Confirmar eliminación?</span>
+                                                    <button type="button" class="btn btn-danger btn-sm me-1"
+                                                        @onclick="ConfirmarEliminacionUsuario">Sí</button>
+                                                    <button type="button" class="btn btn-secondary btn-sm"
+                                                        @onclick="CancelarEliminacionUsuario">No</button>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="gestion-btn gestion-btn-danger gestion-btn-compact"
+                                                    @onclick="() => PrepararEliminacionUsuario(u.Id)">Eliminar</button>
+                                            }
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (!string.IsNullOrEmpty(mensajeEdicion))
+                {
+                    <div class="alert alert-info" style="margin-top: 1rem;">@mensajeEdicion</div>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private OtorgarPermisoModel modelo { get; set; } = new();
+    private List<Usuario> usuarios = [];
+    private int usuarioSeleccionadoId;
+    private string mensaje = "";
+    private bool Autorizado = false;
+    private string permisoSeleccionado = "";
+
+    private Permiso[] permisosDisponibles = new[]
+    {
+Permiso.UsuarioAlta,
+Permiso.UsuarioBaja,
+Permiso.UsuarioModificacion,
+Permiso.EventoAlta,
+Permiso.EventoBaja,
+Permiso.EventoModificacion,
+Permiso.ReservaAlta,
+Permiso.ReservaBaja,
+Permiso.ReservaModificacion,
+Permiso.PersonaAlta,
+Permiso.PersonaBaja,
+Permiso.PersonaModificacion
+};
+
+    private Permiso[] permisosFiltrados = [];
+
+    // Edición de usuario
+    private int editandoId = 0;
+    private UsuarioModificacionModel usuarioEditado = new();
+    private string mensajeEdicion = "";
+
+    private int usuarioAEliminar = 0;
+
+    protected override void OnInitialized()
+    {
+        var usr = Sesion.Usuario;
+        if (usr != null)
+        {
+            Autorizado = TienePermisos();
+            usuarios = RepoUsuario.ListarUsuarios();
+        }
+    }
+
+    private void OnUsuarioSeleccionado(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int id))
+        {
+            modelo.IdReceptor = id;
+            usuarioSeleccionadoId = id;
+            // Resetear el permiso seleccionado al cambiar de usuario
+            permisoSeleccionado = "";
+            var usuario = usuarios.FirstOrDefault(u => u.Id == id);
+            if (usuario != null)
+            {
+                var permisosUsuario = usuario.Permisos.ToList();
+                permisosFiltrados = permisosDisponibles
+                .Where(p => !permisosUsuario.Contains(p))
+                .ToArray();
+            }
+        }
+    }
+
+    private void OtorgarPermiso()
+    {
+        var usr = Sesion.Usuario;
+        if (usr == null)
+        {
+            mensaje = "Sesión no válida. Por favor, inicie sesión.";
+            return;
+        }
+
+        if (modelo.IdReceptor == 0)
+        {
+            mensaje = "Debe seleccionar un usuario receptor.";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(permisoSeleccionado) || !int.TryParse(permisoSeleccionado, out int permisoInt))
+        {
+            mensaje = "Debe seleccionar un permiso válido.";
+            return;
+        }
+
+        try
+        {
+            var permiso = (Permiso)permisoInt;
+            DarPermiso.Ejecutar(usr.Id, modelo.IdReceptor, permiso);
+            mensaje = "Permiso otorgado correctamente.";
+            usuarios = RepoUsuario.ListarUsuarios();
+            permisoSeleccionado = "";
+            OnUsuarioSeleccionado(new ChangeEventArgs { Value = modelo.IdReceptor.ToString() });
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            mensaje = $"Error al otorgar permiso: {ex.Message}";
+        }
+    }
+
+    private bool TienePermisos()
+    {
+        var usr = Sesion.Usuario;
+        if (usr == null) return false;
+
+        // Refactor: unificación del chequeo de permisos usando UsuarioPermisos
+        return usr.Id == 1 || usr.UsuarioPermisos.Any(up => up.Permiso == Permiso.DarPermiso);
+    }
+
+    // ---- GESTIÓN DE MODIFICACIÓN Y BAJA ----
+
+    private void IniciarEdicion(Usuario u)
+    {
+        editandoId = u.Id;
+        usuarioAEliminar = 0;
+        usuarioEditado = new UsuarioModificacionModel
+        {
+            Id = u.Id,
+            Nombre = u.Nombre,
+            Apellido = u.Apellido,
+            Email = u.Email
+        };
+        mensajeEdicion = "";
+    }
+
+    private void CancelarEdicion()
+    {
+        editandoId = 0;
+        usuarioAEliminar = 0;
+        usuarioEditado = new();
+        mensajeEdicion = "";
+    }
+
+    private void GuardarModificacion(int id)
+    {
+        try
+        {
+            // Busca el usuario original
+            var original = usuarios.FirstOrDefault(u => u.Id == usuarioEditado.Id);
+            if (original == null)
+            {
+                mensajeEdicion = "No se encontró el usuario original.";
+                return;
+            }
+
+            // Construye el objeto Usuario con los datos modificados y la contraseña original
+            var usuario = new Usuario
+            {
+                Id = usuarioEditado.Id,
+                Nombre = usuarioEditado.Nombre,
+                Apellido = usuarioEditado.Apellido,
+                Email = usuarioEditado.Email,
+                PasswordHash = original.PasswordHash,
+                UsuarioPermisos = original.UsuarioPermisos // o tu lógica según permisos
+            };
+
+            ModificaUsuario.Ejecutar(id, id, usuario);
+
+            // Actualiza la sesión si corresponde
+            if (Sesion.Usuario != null && Sesion.Usuario.Id == usuario.Id)
+            {
+                Sesion.ActualizarUsuario(usuario);
+            }
+
+            usuarios = RepoUsuario.ListarUsuarios();
+            editandoId = 0;
+            mensajeEdicion = "Usuario modificado correctamente.";
+        }
+        catch (Exception ex)
+        {
+            mensajeEdicion = $"Error al modificar usuario: {ex.Message}";
+        }
+    }
+
+    private void EliminarUsuario(int id)
+    {
+        try
+        {
+            if (Sesion.Usuario is null)
+            {
+                mensajeEdicion = "Sesión no válida. Por favor, inicie sesión.";
+                return;
+            }
+
+            BajaUsuario.Ejecutar(Sesion.Usuario.Id, id);
+            usuarios = RepoUsuario.ListarUsuarios();
+            mensajeEdicion = "Usuario eliminado correctamente.";
+            usuarioAEliminar = 0;
+        }
+        catch (Exception ex)
+        {
+            mensajeEdicion = $"Error al eliminar usuario: {ex.Message}";
+            usuarioAEliminar = 0;
+        }
+    }
+
+    private void PrepararEliminacionUsuario(int id)
+    {
+        mensajeEdicion = "";
+        usuarioAEliminar = id;
+    }
+
+    private void CancelarEliminacionUsuario()
+    {
+        usuarioAEliminar = 0;
+    }
+
+    private void ConfirmarEliminacionUsuario()
+    {
+        if (usuarioAEliminar == 0)
+            return;
+
+        EliminarUsuario(usuarioAEliminar);
+    }
+}

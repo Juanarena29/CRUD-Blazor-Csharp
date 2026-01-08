@@ -1,0 +1,115 @@
+﻿@page "/Login"
+@inject SesionUsuario Sesion
+@inject NavigationManager Navigation
+@implements IDisposable
+
+
+<div class="login-container">
+    @if (!Sesion.EstaLogueado)
+    {
+        <div class="login-form-box">
+            <h3>Iniciar sesión</h3>
+            <EditForm Model="@modelo" OnValidSubmit="IniciarSesion">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label for="email">Email:</label>
+                    <InputText id="email" class="form-control" @bind-Value="modelo.Email" />
+                    <ValidationMessage For="@(() => modelo.Email)" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="contrasenia">Contraseña:</label>
+                    <InputText id="contrasenia" type="password" class="form-control" @bind-Value="modelo.Contrasenia" />
+                    <ValidationMessage For="@(() => modelo.Contrasenia)" />
+                </div>
+
+                <button type="submit">Iniciar Sesión</button>
+            </EditForm>
+
+            @if (!string.IsNullOrEmpty(mensaje))
+            {
+                <div class="alert alert-danger mt-3">@mensaje</div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">
+            Bienvenido, @Sesion.Usuario!.Nombre. <br />
+            <NavLink href="/Inicio">Ir a la página principal</NavLink>
+        </div>
+    }
+</div>
+
+@code {
+    private LoginModel modelo { get; set; } = new();
+    private string mensaje = "";
+
+    protected override void OnInitialized()
+    {
+        Console.WriteLine("Login.razor inicializado, hash Sesion: " + Sesion.GetHashCode());
+        Console.WriteLine("Estado actual EstaLogueado: " + Sesion.EstaLogueado);
+
+        // ✅ Suscribirse al evento para detectar cambios de sesión
+        Sesion.OnChange += OnSesionChanged;
+    }
+
+    public void Dispose()
+    {
+        // ✅ Desuscribirse correctamente
+        Sesion.OnChange -= OnSesionChanged;
+    }
+
+    private void OnSesionChanged()
+    {
+        Console.WriteLine("Login detectó cambio de sesión: " + Sesion.EstaLogueado);
+        InvokeAsync(StateHasChanged); // ✅ Actualizar la interfaz
+    }
+
+    private async Task IniciarSesion()
+    {
+        try
+        {
+            Console.WriteLine("Intentando iniciar sesión...");
+            Console.WriteLine($"Email: {modelo.Email}, Contraseña: {modelo.Contrasenia}");
+
+            Sesion.IniciarSesion(modelo.Email!, modelo.Contrasenia!);
+
+            // ✅ Verificar inmediatamente después del login
+            Console.WriteLine($"Después de IniciarSesion - Usuario: {Sesion.Usuario?.Nombre ?? "null"}");
+            Console.WriteLine($"EstaLogueado: {Sesion.EstaLogueado}");
+
+            // ✅ Pequeña pausa para asegurar que el estado se actualice
+            await Task.Delay(100);
+
+            if (Sesion.EstaLogueado && Sesion.Usuario != null)
+            {
+                Console.WriteLine("Sesión iniciada correctamente, redirigiendo...");
+                Navigation.NavigateTo("/Inicio");
+            }
+            else
+            {
+                Console.WriteLine("ERROR: Sesión no se inició correctamente");
+                mensaje = "Error: No se pudo iniciar sesión correctamente";
+            }
+        }
+        catch (ContrasenaIncorrectaException)
+        {
+            Console.WriteLine("Error: Contraseña incorrecta");
+            mensaje = "Datos incorrectos. Verificá tu correo y contraseña.";
+        }
+        catch (CorreoIncorrectoException)
+        {
+            Console.WriteLine("Error: Correo no encontrado");
+            mensaje = "Datos incorrectos. Verificá tu correo y contraseña.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error al iniciar sesión: " + ex.Message);
+            Console.WriteLine("StackTrace: " + ex.StackTrace);
+            mensaje = "Error al iniciar sesión. Intentá nuevamente.";
+        }
+    }
+}

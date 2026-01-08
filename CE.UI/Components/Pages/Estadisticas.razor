@@ -1,0 +1,157 @@
+@page "/estadisticas"
+@using Microsoft.JSInterop
+@using System.Text
+@inject SesionUsuario Sesion
+@inject IJSRuntime JS
+@inject CE.Aplicacion.UseCases.ListarEventosUseCase ListarEventos
+@inject CE.Aplicacion.UseCases.ListarReservasUseCase ListarReservas
+@inject CE.Aplicacion.UseCases.ListarPersonaUseCase ListarPersonas
+
+<div class="estadisticas-page">
+    <h3 class="estadisticas-title">Estadísticas y Dashboards BI</h3>
+
+    @if (Sesion.Usuario is null)
+    {
+        <p class="nhpd">Debés iniciar sesión para acceder a las estadísticas.</p>
+    }
+    else
+    {
+        <div class="estadisticas-box-export">
+            <h4>📊 Exportar Datos</h4>
+            <div class="estadisticas-export-buttons">
+                <button class="btn-export" @onclick="ExportarEventos">
+                    📅 Descargar Eventos.csv
+                </button>
+                <button class="btn-export" @onclick="ExportarReservas">
+                    📝 Descargar Reservas.csv
+                </button>
+                <button class="btn-export" @onclick="ExportarPersonas">
+                    👥 Descargar Personas.csv
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(mensajeExportacion))
+            {
+                <p class="estadisticas-success">@mensajeExportacion</p>
+            }
+        </div>
+
+        <div class="estadisticas-grid">
+            <div class="estadistica-card">
+                <h5>📊 KPIs Principales</h5>
+                <div class="estadistica-grafico">
+                    <img src="/estadisticas/grafico1.png" alt="KPIs Principales" />
+                </div>
+                <p class="estadistica-descripcion">
+                    Esta métrica permite visualizar de forma rápida el estado general del sistema: eventos totales, reservas activas y tasa de ocupación promedio.
+                </p>
+            </div>
+
+            <div class="estadistica-card">
+                <h5>🥧 Distribución de Reservas por Estado</h5>
+                <div class="estadistica-grafico">
+                    <img src="/estadisticas/grafico2.png" alt="Distribución de Reservas por Estado" />
+                </div>
+                <p class="estadistica-descripcion">
+                    Muestra la proporción entre asistencias confirmadas, ausencias y reservas pendientes, facilitando la identificación de patrones de comportamiento.
+                </p>
+            </div>
+
+            <div class="estadistica-card">
+                <h5>📅 Tendencia de Reservas por Mes</h5>
+                <div class="estadistica-grafico">
+                    <img src="/estadisticas/grafico3.png" alt="Tendencia de Reservas por Mes" />
+                </div>
+                <p class="estadistica-descripcion">
+                    Permite detectar estacionalidad y planificar recursos según los meses de mayor demanda, optimizando la capacidad de los eventos.
+                </p>
+            </div>
+
+            <div class="estadistica-card">
+                <h5>📈 Ocupación por Evento</h5>
+                <div class="estadistica-grafico">
+                    <img src="/estadisticas/grafico4.png" alt="Ocupación por Evento" />
+                </div>
+                <p class="estadistica-descripcion">
+                    Muestra el porcentaje de ocupación de cada evento, identificando aquellos con baja participación que requieren estrategias de promoción.
+                </p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string mensajeExportacion = "";
+
+    private async Task ExportarEventos()
+    {
+        try
+        {
+            var eventos = ListarEventos.Ejecutar();
+            var csv = new StringBuilder();
+            csv.AppendLine("Id,Nombre,FechaHoraInicio,DuracionHoras,CupoMaximo,Descripcion,ResponsableId");
+
+            foreach (var e in eventos)
+            {
+                csv.AppendLine($"{e.Id},\"{e.Nombre}\",{e.FechaHoraInicio:yyyy-MM-dd HH:mm:ss},{e.DuracionHoras},{e.CupoMaximo},\"{e.Descripcion}\",{e.ResponsableId}");
+            }
+
+            await DescargarArchivo("Eventos.csv", csv.ToString());
+            mensajeExportacion = "✅ Eventos.csv descargado correctamente";
+        }
+        catch (Exception ex)
+        {
+            mensajeExportacion = $"❌ Error al exportar eventos: {ex.Message}";
+        }
+    }
+
+    private async Task ExportarReservas()
+    {
+        try
+        {
+            var reservas = ListarReservas.Ejecutar();
+            var csv = new StringBuilder();
+            csv.AppendLine("Id,PersonaId,EventoDeportivoId,FechaAltaReserva,Estado");
+
+            foreach (var r in reservas)
+            {
+                csv.AppendLine($"{r.Id},{r.PersonaId},{r.EventoDeportivoId},{r.FechaAltaReserva:yyyy-MM-dd HH:mm:ss},{(int)r.Estado}");
+            }
+
+            await DescargarArchivo("Reservas.csv", csv.ToString());
+            mensajeExportacion = "✅ Reservas.csv descargado correctamente";
+        }
+        catch (Exception ex)
+        {
+            mensajeExportacion = $"❌ Error al exportar reservas: {ex.Message}";
+        }
+    }
+
+    private async Task ExportarPersonas()
+    {
+        try
+        {
+            var personas = ListarPersonas.Ejecutar();
+            var csv = new StringBuilder();
+            csv.AppendLine("Id,DNI,Nombre,Apellido,Email,Telefono");
+
+            foreach (var p in personas)
+            {
+                csv.AppendLine($"{p.Id},\"{p.DNI}\",\"{p.Nombre}\",\"{p.Apellido}\",\"{p.Email}\",\"{p.Telefono}\"");
+            }
+
+            await DescargarArchivo("Personas.csv", csv.ToString());
+            mensajeExportacion = "✅ Personas.csv descargado correctamente";
+        }
+        catch (Exception ex)
+        {
+            mensajeExportacion = $"❌ Error al exportar personas: {ex.Message}";
+        }
+    }
+
+    private async Task DescargarArchivo(string nombreArchivo, string contenido)
+    {
+        var bytes = Encoding.UTF8.GetBytes(contenido);
+        var base64 = Convert.ToBase64String(bytes);
+        await JS.InvokeVoidAsync("descargarArchivo", nombreArchivo, base64);
+    }
+}

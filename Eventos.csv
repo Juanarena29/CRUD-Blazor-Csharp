@@ -1,0 +1,4 @@
+Id,Nombre,FechaHoraInicio,DuracionHoras,CupoMaximo,Descripcion,ResponsableId
+1,"Fútbol 5",2026-01-15 18:00:00,2,20,"Partido de fútbol 5 en cancha sintética",1
+2,"Básquet",2026-01-16 19:00:00,2,15,"Entrenamiento de básquetbol",5
+3,"Natación",2026-01-18 16:00:00,1,18,"Clase de natación nivel intermedio",10

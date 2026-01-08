@@ -1,0 +1,88 @@
+.registro-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.registro-form-box {
+    width: 35%; /* <<--- MODIFICA ESTE VALOR PARA CAMBIAR EL ANCHO */
+    min-width: 270px;
+    background: #333;
+    padding: 2rem 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.47);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.registro-form-box h3 {
+    margin-bottom: 0rem;
+    color: #f3c332;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+/* Etiquetas */
+.registro-form-box label {
+    color: #FFF;
+    font-size: 1rem;
+    margin-bottom: 0.3rem;
+}
+
+/* Inputs */
+.registro-form-box input[type="text"],
+.registro-form-box input[type="password"],
+.registro-form-box input[type="email"] {
+    width: 100%;
+    padding: 0.6rem;
+    border-radius: 6px;
+    border: 1px solid #555;
+    background: #222;
+    color: #fff;
+    font-size: 1rem;
+    margin-bottom: 0.7rem;
+    transition: border 0.2s;
+}
+.registro-form-box input:focus {
+    border: 1.5px solid #f3c332;
+    outline: none;
+}
+
+/* Botón */
+.registro-form-box button[type="submit"] {
+    width: 100%;
+    padding: 0.7rem;
+    border-radius: 6px;
+    border: none;
+    margin-top: 1rem;
+    background: #f3c332;
+    color: #222;
+    font-weight: bold;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s;
+}
+.registro-form-box button[type="submit"]:hover {
+    transform: scale(1.02);
+    background: #efb810;
+}
+
+/* Mensajes de error */
+.validation-message, .alert-danger {
+    color: #ff6666;
+    font-size: 0.97rem;
+    margin-top: -0.5rem;
+    margin-bottom: 0.7rem;
+    text-align: center;
+}
+.alert-success {
+    color: #46d369;
+    background: #1b2b1b;
+    padding: 1rem;
+    margin: 2rem auto;
+    width: 50%;
+    border-radius: 6px;
+    text-align: center;
+}

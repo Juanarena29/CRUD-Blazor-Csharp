@@ -1,0 +1,15 @@
+﻿@page "/"
+@inject SesionUsuario Sesion
+
+<PageTitle>Home</PageTitle>
+
+<div class="home-container">
+    <h1> UNLP</h1>
+    <h3>Centro Deportivo</h3>
+    @if (Sesion.EstaLogueado) {
+        <div class="goinicio">
+            <NavLink class="inicio-btn" href="/Inicio">Inicio</NavLink>
+        </div>
+    }
+
+</div>

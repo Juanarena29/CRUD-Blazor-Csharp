@@ -1,0 +1,99 @@
+.login-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form-box {
+    width: 35%;
+    /* <<--- MODIFICA ESTE VALOR PARA CAMBIAR EL ANCHO */
+    min-width: 270px;
+    /* Opcional, para que no sea muy chico en móviles */
+    background: #333;
+    /* Fondo del formulario, modifícalo */
+    padding: 2rem 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.47);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.login-form-box h3[b-zpd7xseb1e] {
+    margin-bottom: 0rem;
+    color: #adffba;
+    /* Color del título, modifícalo */
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+/* Etiquetas */
+.login-form-box label[b-zpd7xseb1e] {
+    color: #FFF;
+    font-size: 1rem;
+    margin-bottom: 0.3rem;
+}
+
+/* Inputs */
+.login-form-box input[type="text"][b-zpd7xseb1e],
+.login-form-box input[type="password"][b-zpd7xseb1e] {
+    width: 100%;
+    padding: 0.6rem;
+    border-radius: 6px;
+    border: 1px solid #555;
+    background: #222;
+    color: #fff;
+    font-size: 1rem;
+    margin-bottom: 0.7rem;
+    transition: border 0.2s;
+}
+
+.login-form-box input:focus[b-zpd7xseb1e] {
+    border: 1.5px solid #f3c332;
+    /* Color del borde al enfocar, modifícalo */
+    outline: none;
+}
+
+/* Botón */
+.login-form-box button[type="submit"][b-zpd7xseb1e] {
+    width: 100%;
+    padding: 0.7rem;
+    border-radius: 6px;
+    border: none;
+    margin-top: 1rem;
+    background: #adffba;
+    /* Color del botón, modifícalo */
+    color: #222;
+    font-weight: bold;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: 0.2 ease;
+}
+
+.login-form-box button[type="submit"]:hover[b-zpd7xseb1e] {
+    transform: scale(1.02);
+
+    background: #89ff5e;
+    /* Color del botón al pasar el mouse, modifícalo */
+}
+
+/* Mensajes de error */
+.validation-message,
+.alert-danger {
+    color: #ff6666;
+    font-size: 0.97rem;
+    margin-top: -0.5rem;
+    margin-bottom: 0.7rem;
+    text-align: center;
+}
+
+.alert-success {
+    color: #46d369;
+    background: #1b2b1b;
+    padding: 1rem;
+    margin: 2rem auto;
+    width: 50%;
+    border-radius: 6px;
+    text-align: center;
+}

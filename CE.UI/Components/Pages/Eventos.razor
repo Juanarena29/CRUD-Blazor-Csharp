@@ -1,0 +1,424 @@
+﻿@page "/eventos"
+@inject ListarEventosUseCase ObtenerEventosUseCase
+@inject EventoDeportivoAltaUseCase AltaEventoUseCase
+@inject EventoDeportivoModificacionUseCase ModificacionEventoUseCase
+@inject EventoDeportivoBajaUseCase BajaEventoUseCase
+@inject SesionUsuario Sesion
+
+@using CE.UI.Models
+
+
+<div class="eventos-page">
+    <div class="eventos-header">
+        <h3 class="eventos-title">Eventos</h3>
+        @if (tienePermisoEventoAlta && !mostrarFormEvento)
+        {
+            <button type="button" class="eventos-btn" @onclick="MostrarAltaEvento">Nuevo evento</button>
+        }
+    </div>
+
+    @if (usuario is null)
+    {
+        <p class="nhpd">Debés iniciar sesión para ver los eventos.</p>
+    }
+    else if (eventos is null)
+    {
+        <p class="nhpd">No existen eventos.</p>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(mensajeExito) && !mostrarFormEvento)
+        {
+            <div class="alert-success">@mensajeExito</div>
+        }
+
+        @if (mostrarFormEvento)
+        {
+            <div class="eventos-form-bg">
+                <div class="eventos-form-box">
+                    <h3>Crear Nuevo Evento</h3>
+
+                    @if (!string.IsNullOrWhiteSpace(mensajeError))
+                    {
+                        <div class="alert-danger">@mensajeError</div>
+                    }
+
+                    <EditForm Model="@nuevoEvento" OnValidSubmit="CrearEvento">
+                        <DataAnnotationsValidator />
+
+                        <div class="eventos-field">
+                            <label>Nombre</label>
+                            <InputText @bind-Value="nuevoEvento.Nombre" class="eventos-input" />
+                        </div>
+                        <div class="eventos-field">
+                            <label>Descripción</label>
+                            <InputText @bind-Value="nuevoEvento.Descripcion" class="eventos-input" />
+                        </div>
+                        <div class="eventos-field">
+                            <label>Fecha y hora de inicio</label>
+                            <InputDate @bind-Value="nuevoEvento.FechaHoraInicio" class="eventos-input" />
+                        </div>
+                        <div class="eventos-field">
+                            <label>Duración (horas)</label>
+                            <InputNumber @bind-Value="nuevoEvento.DuracionHoras" class="eventos-input" />
+                        </div>
+                        <div class="eventos-field">
+                            <label>Cupo máximo</label>
+                            <InputNumber @bind-Value="nuevoEvento.CupoMaximo" class="eventos-input" />
+                        </div>
+                        <div class="eventos-field">
+                            <label>ID del responsable</label>
+                            <InputNumber @bind-Value="nuevoEvento.ResponsableId" class="eventos-input" />
+                        </div>
+
+                        <button type="submit" class="eventos-btn">Guardar</button>
+                        <button type="button" class="eventos-btn eventos-btn-secondary" @onclick="CancelarFormEvento">
+                            Cancelar
+                        </button>
+                    </EditForm>
+                </div>
+            </div>
+        }
+        else
+        {
+            @if (mostrarFormModificacion && eventoEnModificacion != null)
+            {
+                <div class="card mb-4 eventos-card p-3 border">
+                    <div class="card-header">
+                        <h5>Modificar Evento</h5>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="@eventoEnModificacion" OnValidSubmit="ModificarEvento">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+                            @if (!string.IsNullOrWhiteSpace(mensajeError))
+                            {
+                                <div class="alert alert-danger">@mensajeError</div>
+                            }
+                            <div class="mb-2">
+                                <label>Nombre:</label>
+                                <InputText @bind-Value="eventoEnModificacion.Nombre" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label>Descripción:</label>
+                                <InputText @bind-Value="eventoEnModificacion.Descripcion" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label>Fecha y hora de inicio:</label>
+                                <InputDate @bind-Value="eventoEnModificacion.FechaHoraInicio" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label>Duración (horas):</label>
+                                <InputNumber @bind-Value="eventoEnModificacion.DuracionHoras" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label>Cupo máximo:</label>
+                                <InputNumber @bind-Value="eventoEnModificacion.CupoMaximo" class="form-control" />
+                            </div>
+                            <div class="mb-2">
+                                <label>ID del responsable:</label>
+                                <InputNumber @bind-Value="eventoEnModificacion.ResponsableId" class="form-control" />
+                            </div>
+                            <button type="submit" class="eventos-btn eventos-btn-compact">Guardar</button>
+                            <button type="button" class="eventos-btn eventos-btn-danger eventos-btn-compact" @onclick="CancelarModificacion">Cancelar</button>
+                        </EditForm>
+                    </div>
+                </div>
+            }
+
+            @foreach (var evento in eventos)
+            {
+                <div class="card mb-3 p-3 border eventos-card">
+                    <div>
+                        <strong>ID:</strong> @evento.Id |
+                        <strong>@evento.Nombre</strong> |
+                        <strong>Fecha:</strong> @evento.FechaHoraInicio.ToString("dd/MM/yyyy HH:mm") |
+                        <strong>Duración:</strong> @evento.DuracionHoras hora(s) |
+                        <strong>Cupo:</strong> @evento.CupoMaximo personas |
+                        <strong>Responsable ID:</strong> @evento.ResponsableId
+                    </div>
+                    <div>
+                        <em>@evento.Descripcion</em>
+                    </div>
+                    <div class="mt-2">
+                        @if (tienePermisoEventoModificacion)
+                        {
+                            <button type="button" class="eventos-btn eventos-btn-neutral eventos-btn-compact" @onclick="() => IniciarModificacion(evento)">Modificar</button>
+                        }
+                        @if (tienePermisoEventoBaja)
+                        {
+                            @if (eventoAEliminar == evento.Id)
+                            {
+                                <div class="d-inline">
+                                    <span class="text-danger me-2">¿Confirmar eliminación?</span>
+                                    <button class="btn btn-danger btn-sm me-1" @onclick="ConfirmarEliminacion">Sí</button>
+                                    <button class="btn btn-secondary btn-sm" @onclick="CancelarEliminacion">No</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button type="button" class="eventos-btn eventos-btn-danger eventos-btn-compact" @onclick="() => PrepararEliminacion(evento.Id)">Eliminar</button>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(mensajeError))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @mensajeError
+                    <button type="button" class="btn-close" @onclick="() => mensajeError = string.Empty"></button>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    private List<EventoDeportivo>? eventos;
+    private Usuario? usuario;
+    private bool tienePermisoEventoAlta;
+    private bool tienePermisoEventoBaja;
+    private bool tienePermisoEventoModificacion;
+
+    // Para crear evento
+    private bool mostrarFormEvento = false;
+    private EventoAltaModel nuevoEvento = new();
+
+    // Para modificar evento
+    private bool mostrarFormModificacion = false;
+    private EventoModificacionModel? eventoEnModificacion;
+
+    // Para eliminar evento
+    private int eventoAEliminar = 0;
+
+    private string mensajeError = "";
+    private string mensajeExito = "";
+
+    protected override void OnInitialized()
+    {
+        usuario = Sesion.Usuario;
+
+        if (usuario is null)
+            return;
+
+        eventos = ObtenerEventosUseCase.Ejecutar();
+
+        // CAMBIO: chequear permisos usando UsuarioPermisos (tabla intermedia)
+        tienePermisoEventoAlta = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.EventoAlta);
+        tienePermisoEventoBaja = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.EventoBaja);
+        tienePermisoEventoModificacion = usuario.UsuarioPermisos.Any(up => up.Permiso == Permiso.EventoModificacion);
+    }
+
+    private void CancelarFormEvento()
+    {
+        mostrarFormEvento = false;
+        eventoAEliminar = 0;
+        mensajeError = "";
+        mensajeExito = "";
+        nuevoEvento = new();
+    }
+
+    private void MostrarAltaEvento()
+    {
+        if (!tienePermisoEventoAlta)
+            return;
+
+        mostrarFormEvento = true;
+        mostrarFormModificacion = false;
+        eventoEnModificacion = null;
+        eventoAEliminar = 0;
+        mensajeError = "";
+        mensajeExito = "";
+        nuevoEvento = new();
+    }
+
+    private void IniciarModificacion(EventoDeportivo evento)
+    {
+        try
+        {
+            // Ocultar otros formularios y limpiar estados
+            mostrarFormEvento = false;
+            eventoAEliminar = 0;
+            mensajeError = "";
+            mensajeExito = "";
+
+            // Configurar modificación
+            eventoEnModificacion = new EventoModificacionModel(evento);
+            mostrarFormModificacion = true;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al iniciar modificación: " + ex.Message;
+        }
+    }
+
+    private void CancelarModificacion()
+    {
+        mostrarFormModificacion = false;
+        eventoEnModificacion = null;
+        eventoAEliminar = 0;
+        mensajeError = "";
+        mensajeExito = "";
+    }
+
+    private void CrearEvento()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        try
+        {
+            if (usuario is null)
+            {
+                mensajeError = "Debe iniciar sesión para agregar eventos.";
+                return;
+            }
+
+            var evento = new EventoDeportivo(
+            nuevoEvento.Nombre!,
+            nuevoEvento.CupoMaximo,
+            nuevoEvento.ResponsableId,
+            nuevoEvento.DuracionHoras,
+            nuevoEvento.FechaHoraInicio,
+            nuevoEvento.Descripcion!
+            );
+
+            AltaEventoUseCase.Ejecutar(evento, usuario.Id);
+
+            // Refresca la lista de eventos
+            eventos = ObtenerEventosUseCase.Ejecutar();
+
+            mostrarFormEvento = false;
+            eventoAEliminar = 0;
+            nuevoEvento = new();
+            mensajeExito = "Evento agregado correctamente.";
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (ValidacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error inesperado: " + ex.Message;
+        }
+    }
+
+    private void ModificarEvento()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        try
+        {
+            if (usuario is null)
+            {
+                mensajeError = "Debe iniciar sesión para modificar eventos.";
+                return;
+            }
+
+            if (eventoEnModificacion is null)
+            {
+                mensajeError = "Error: no se encontró el evento a modificar.";
+                return;
+            }
+
+            var evento = new EventoDeportivo(
+            eventoEnModificacion.Nombre,
+            eventoEnModificacion.CupoMaximo,
+            eventoEnModificacion.ResponsableId,
+            eventoEnModificacion.DuracionHoras,
+            eventoEnModificacion.FechaHoraInicio,
+            eventoEnModificacion.Descripcion ?? ""
+            );
+
+            // Asignar el ID del evento existente
+            evento.Id = eventoEnModificacion.Id;
+
+            ModificacionEventoUseCase.Ejecutar(evento, usuario.Id);
+
+            // Refresca la lista de eventos
+            eventos = ObtenerEventosUseCase.Ejecutar();
+
+            mostrarFormModificacion = false;
+            eventoEnModificacion = null;
+            eventoAEliminar = 0;
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (ValidacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (EntidadNotFoundException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error inesperado: " + ex.Message;
+        }
+    }
+
+    private void PrepararEliminacion(int idEvento)
+    {
+        eventoAEliminar = idEvento;
+        mensajeError = "";
+        mensajeExito = "";
+    }
+
+    private void CancelarEliminacion()
+    {
+        eventoAEliminar = 0;
+        mensajeError = "";
+        mensajeExito = "";
+    }
+
+    private void ConfirmarEliminacion()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        try
+        {
+            if (usuario is null)
+            {
+                mensajeError = "Debe iniciar sesión para eliminar eventos.";
+                return;
+            }
+
+            if (eventoAEliminar == 0)
+            {
+                mensajeError = "Error: no se encontró el evento a eliminar.";
+                return;
+            }
+
+            BajaEventoUseCase.Ejecutar(eventoAEliminar, usuario.Id);
+
+            // Refresca la lista de eventos
+            eventos = ObtenerEventosUseCase.Ejecutar();
+
+            eventoAEliminar = 0;
+        }
+        catch (FalloAutorizacionException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (OperacionInvalidaException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (EntidadNotFoundException ex)
+        {
+            mensajeError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error inesperado: " + ex.Message;
+        }
+    }
+}

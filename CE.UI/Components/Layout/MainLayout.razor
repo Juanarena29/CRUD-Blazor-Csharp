@@ -1,0 +1,118 @@
+﻿@inherits LayoutComponentBase
+@inject SesionUsuario Sesion
+@implements IDisposable
+
+@inject NavigationManager Navigation
+
+<div class="layout-wrapper">
+    <div class="header">
+        <a href="/" class="inicio-link">
+            <img src="/logopag.png" alt="Logo Centro Deportivo UNLP" style="height:40px;">
+        </a>
+        <div class="auth-links">
+            @if (Sesion.Usuario is null)
+            {
+                <a class="inreg" href="/Login">Iniciar sesión</a>
+                <a class="inreg" href="/Registro">Registrarse</a>
+            }
+            else
+            {
+                <span>Hola, @Sesion.Usuario.Nombre</span>
+                <button class="logout-button" @onclick="CerrarSesion">Cerrar sesión</button>
+            }
+        </div>
+    </div>
+
+    <div class="app-container">
+        @if (Sesion.Usuario is not null)
+        {
+            <nav class="sidebar">
+                <NavLink href="/Inicio" class="sidebar-link" Match="NavLinkMatch.All">
+                    <span class="sidebar-icon">🏠</span>
+                    <span class="sidebar-label">Inicio</span>
+                </NavLink>
+                <NavLink href="/MisDatos" class="sidebar-link">
+                    <span class="sidebar-icon">👤</span>
+                    <span class="sidebar-label">Mis Datos</span>
+                </NavLink>
+                <NavLink href="/Personas" class="sidebar-link">
+                    <span class="sidebar-icon">👥</span>
+                    <span class="sidebar-label">Personas</span>
+                </NavLink>
+                <NavLink href="/Eventos" class="sidebar-link">
+                    <span class="sidebar-icon">🏆</span>
+                    <span class="sidebar-label">Eventos</span>
+                </NavLink>
+                <NavLink href="/Reservas" class="sidebar-link">
+                    <span class="sidebar-icon">📅</span>
+                    <span class="sidebar-label">Reservas</span>
+                </NavLink>
+                <NavLink href="/Estadisticas" class="sidebar-link">
+                    <span class="sidebar-icon">📊</span>
+                    <span class="sidebar-label">Estadísticas</span>
+                </NavLink>
+                @if (PuedeVerGestion())
+                {
+                    <NavLink href="/Gestion" class="sidebar-link">
+                        <span class="sidebar-icon">⚙️</span>
+                        <span class="sidebar-label">Gestión</span>
+                    </NavLink>
+                }
+            </nav>
+        }
+
+        <main class="main-content">
+            @Body
+        </main>
+    </div>
+
+    <div id="blazor-error-ui">
+        Ocurrió un error.
+        <a href="" class="reload">Recargar</a>
+        <a class="dismiss">🗙</a>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Console.WriteLine("MainLayout inicializado, hash Sesion: " + Sesion.GetHashCode());
+        Console.WriteLine("Usuario actual en MainLayout: " + (Sesion.Usuario?.Nombre ?? "null"));
+        Console.WriteLine("EstaLogueado en MainLayout: " + Sesion.EstaLogueado);
+        Sesion.OnChange += ManejarCambioSesion;
+    }
+
+    public void Dispose()
+    {
+        Sesion.OnChange -= ManejarCambioSesion;
+    }
+
+    private void ManejarCambioSesion()
+    {
+        Console.WriteLine("MainLayout detectó cambio de sesión");
+        Console.WriteLine("Nuevo estado - Usuario: " + (Sesion.Usuario?.Nombre ?? "null"));
+        InvokeAsync(StateHasChanged); // ✅ Asegura que se ejecute en el hilo correcto
+    }
+
+    private async Task CerrarSesion()
+    {
+        Console.WriteLine("Cerrando sesión...");
+        Sesion.CerrarSesion();
+        await Task.Delay(100); // ✅ Pequeña pausa para asegurar que el evento se procese
+        Navigation.NavigateTo("/"); // ✅ Redirige a "/" sin forceLoad
+    }
+
+    private bool PuedeVerGestion()
+    {
+        if (Sesion.Usuario is null)
+            return false;
+
+        if (Sesion.Usuario.Id == 1) // Admin
+            return true;
+
+        return Sesion.Usuario.UsuarioPermisos.Any(up =>
+        up.Permiso == Permiso.UsuarioBaja ||
+        up.Permiso == Permiso.UsuarioModificacion ||
+        up.Permiso == Permiso.DarPermiso);
+    }
+}
